@@ -36,13 +36,13 @@ android {
     }
 
     defaultConfig {
-        applicationId = "org.dolphinemu.dolphinemu"
+        applicationId = "org.dolphinemu.dolphinemu.sbs3d"
         minSdk = 24
         targetSdk = 37
 
         versionCode = getBuildVersionCode()
 
-        versionName = getGitVersion()
+        versionName = "${getGitVersion()}-sbs3d"
 
         buildConfigField("String", "GIT_HASH", "\"${getGitHash()}\"")
         buildConfigField("String", "BRANCH", "\"${getBranch()}\"")
@@ -63,13 +63,15 @@ android {
 
     // Define build types, which are orthogonal to product flavors.
     buildTypes {
-        // Signed by release key, allowing for upload to Play Store.
+        // Signed by release key if provided, otherwise falls back to debug key so CI APKs install cleanly.
         release {
-            if (project.hasProperty("keystore")) {
-                signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (project.hasProperty("keystore")) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
             }
 
-            resValue("string", "app_name_suffixed", "Dolphin Emulator")
+            resValue("string", "app_name_suffixed", "Dolphin SBS 3D")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -81,7 +83,7 @@ android {
         // Signed by debug key disallowing distribution on Play Store.
         // Attaches "debug" suffix to version and package name, allowing installation alongside the release build.
         debug {
-            resValue("string", "app_name_suffixed", "Dolphin Debug")
+            resValue("string", "app_name_suffixed", "Dolphin SBS 3D Debug")
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             isJniDebuggable = true
@@ -98,9 +100,8 @@ android {
 
     defaultConfig {
         ndk {
-            // We only officially support arm64-v8a and x86_64.
-            // If you want to try building other ABIs anyway, you need -DENABLE_GENERIC=ON.
-            abiFilters += listOf("arm64-v8a", "x86_64") //, "armeabi-v7a", "x86"
+            // Build arm64-v8a by default for modern Android phones (Poco F7 / Snapdragon 8s Gen 4)
+            abiFilters += listOf("arm64-v8a")
         }
 
         externalNativeBuild {
@@ -108,12 +109,9 @@ android {
                 arguments(
                     "-DANDROID_STL=c++_static",
                     "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
-                    "-DCMAKE_BUILD_TYPE=RelWithDebInfo"
-                    // , "-DENABLE_GENERIC=ON"
+                    "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
+                    "-DENABLE_TESTS=OFF"
                 )
-
-                // Uncomment the line below if you don't want to build the C++ unit tests
-                //targets("main", "hook_impl", "main_hook", "gsl_alloc_hook", "file_redirect_hook")
             }
         }
     }

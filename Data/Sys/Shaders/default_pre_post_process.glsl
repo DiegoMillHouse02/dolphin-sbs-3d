@@ -416,7 +416,27 @@ void main()
 
 	float4 color;
 
-	if (needs_resampling)
+	if (stereo_lens_distortion > 0.0001)
+	{
+		float2 safe_zw = max(src_rect.zw, float2(0.0001, 0.0001));
+		float2 norm_uv = (GetCoordinates() - src_rect.xy) / safe_zw;
+		float2 p = norm_uv * 2.0 - 1.0;
+		float r2 = dot(p, p);
+		float k1 = stereo_lens_distortion;
+		float k2 = stereo_lens_distortion * 0.5;
+		float inv_scale = 1.0 / (1.0 + k1 + k2);
+		float2 dist_p = p * (1.0 + k1 * r2 + k2 * r2 * r2) * inv_scale;
+		float2 dist_uv = dist_p * 0.5 + 0.5;
+		if (dist_uv.x < 0.0 || dist_uv.x > 1.0 || dist_uv.y < 0.0 || dist_uv.y > 1.0)
+		{
+			SetOutput(float4(0.0, 0.0, 0.0, 1.0));
+			return;
+		}
+		float3 sample_uvw = float3(src_rect.xy + dist_uv * src_rect.zw, v_tex0.z);
+		color = texture(samp0, sample_uvw);
+		color.rgb = pow(color.rgb, float3(game_gamma));
+	}
+	else if (needs_resampling)
 	{
 		// Doing linear sampling in "gamma space" on linear texture formats isn't correct.
 		// If the source and target resolutions don't match, the GPU will return a color

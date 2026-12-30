@@ -823,7 +823,25 @@ enum class BooleanSetting(
         "CorrectGamma",
         false
     ),
+    GFX_STEREO_PER_EYE_RESOLUTION_FULL(
+        Settings.FILE_GFX,
+        Settings.SECTION_STEREOSCOPY,
+        "StereoPerEyeResolutionFull",
+        false
+    ),
     GFX_STEREO_SWAP_EYES(Settings.FILE_GFX, Settings.SECTION_STEREOSCOPY, "StereoSwapEyes", false),
+    GFX_STEREO_EFB_MONO_DEPTH(
+        Settings.FILE_GFX,
+        Settings.SECTION_STEREOSCOPY,
+        "StereoEFBMonoDepth",
+        false
+    ),
+    GFX_STEREO_SBS_HIDE_OVERLAY(
+        Settings.FILE_GFX,
+        Settings.SECTION_STEREOSCOPY,
+        "StereoSBSHideOverlay",
+        true
+    ),
     GFX_HACK_EFB_ACCESS_ENABLE(
         Settings.FILE_GFX,
         Settings.SECTION_GFX_HACKS,

@@ -1071,4 +1071,38 @@ It can efficiently compress both junk data and encrypted Wii data.
     <string name="netplay_transfer_progress">%1$s/%2$s MiB</string>
     <string name="netplay_local_network_permission_info">Dolphin needs permission to connect to devices on a local network. If you only want to use netplay over the internet, the permission is not required.</string>
     <string name="netplay_give_permission">Give permission</string>
+
+    <!-- Dolphin SBS 3D / Cardboard AR Fork -->
+    <string name="stereoscopy_per_eye_full">Resolução cheia por olho (Full-SBS)</string>
+    <string name="stereoscopy_per_eye_full_description">Dobra a proporção horizontal no modo Lado a Lado (32:9 / 8:3) para máxima nitidez em modo Full-SBS.</string>
+    <string name="stereoscopy_mono_shadows">Sombras monoscópicas</string>
+    <string name="stereoscopy_mono_shadows_description">Usa profundidade monoscópica em sombras e efeitos EFB. Corrige sombras duplicadas ou desalinhadas em vários jogos 3D.</string>
+    <string name="stereoscopy_sbs_hide_overlay">Ocultar controles touch no modo SBS</string>
+    <string name="stereoscopy_sbs_hide_overlay_description">Esconde automaticamente os botões na tela quando o 3D Lado a Lado estiver ativo (ideal com controle Bluetooth e óculos Cardboard/AR).</string>
+    <string name="stereoscopy_sbs_geometry_header">Alinhamento SBS / Óculos Cardboard e AR</string>
+    <string name="stereoscopy_sbs_separation">Separação dos olhos (IPD)</string>
+    <string name="stereoscopy_sbs_separation_description">Distância entre os centros dos olhos esquerdo e direito em % do padrão. No Poco F7 (6,83\"), cerca de 80% equivale a ~63 mm de IPD.</string>
+    <string name="stereoscopy_sbs_scale_x">Escala horizontal por olho</string>
+    <string name="stereoscopy_sbs_scale_x_description">Ajusta a largura de cada imagem SBS sem alterar a distância entre os centros.</string>
+    <string name="stereoscopy_sbs_scale_y">Escala vertical por olho</string>
+    <string name="stereoscopy_sbs_scale_y_description">Ajusta a altura de cada imagem SBS para corrigir proporção e evitar achatamento.</string>
+    <string name="stereoscopy_sbs_offset_x">Deslocamento horizontal global</string>
+    <string name="stereoscopy_sbs_offset_x_description">Move ambos os olhos juntos para esquerda ou direita para compensar o encaixe físico nos óculos.</string>
+    <string name="stereoscopy_sbs_offset_y">Deslocamento vertical global</string>
+    <string name="stereoscopy_sbs_offset_y_description">Move ambos os olhos juntos para cima ou para baixo para alinhar com o centro das lentes.</string>
+    <string name="stereoscopy_lens_distortion">Distorção de lente (Cardboard)</string>
+    <string name="stereoscopy_lens_distortion_description">Aplica pré-distorção barril para compensar lentes convexas de óculos estilo Google Cardboard. Deixe em 0 para desativar.</string>
+
+    <!-- Painel de Calibração 3D ao Vivo -->
+    <string name="emulation_sbs_calibration">Calibração 3D / Cardboard</string>
+    <string name="sbs_cal_title">Calibração 3D ao Vivo</string>
+    <string name="sbs_cal_preset_cardboard">Cardboard Poco F7</string>
+    <string name="sbs_cal_preset_flat">Cardboard Plano</string>
+    <string name="sbs_cal_preset_fullsbs">Full-SBS</string>
+    <string name="sbs_cal_preset_reset">Padrão</string>
+    <string name="sbs_cal_toggle_sbs">Modo 3D SBS</string>
+    <string name="sbs_cal_toggle_grid">Mira óptica</string>
+    <string name="sbs_cal_toggle_mono_shadows">Sombras mono</string>
+    <string name="sbs_cal_toggle_swap">Inverter olhos</string>
+    <string name="sbs_cal_close">Fechar</string>
 </resources>

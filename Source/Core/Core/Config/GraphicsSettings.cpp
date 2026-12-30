@@ -186,6 +186,16 @@ const Info<bool> GFX_STEREO_EFB_MONO_DEPTH{{System::GFX, "Stereoscopy", "StereoE
                                            false};
 const Info<float> GFX_STEREO_DEPTH_PERCENTAGE{{System::GFX, "Stereoscopy", "StereoDepthPercentage"},
                                               100};
+const Info<float> GFX_STEREO_SBS_SEPARATION{{System::GFX, "Stereoscopy", "StereoSBSSeparation"},
+                                            100.0f};
+const Info<float> GFX_STEREO_SBS_SCALE_X{{System::GFX, "Stereoscopy", "StereoSBSScaleX"}, 100.0f};
+const Info<float> GFX_STEREO_SBS_SCALE_Y{{System::GFX, "Stereoscopy", "StereoSBSScaleY"}, 100.0f};
+const Info<float> GFX_STEREO_SBS_OFFSET_X{{System::GFX, "Stereoscopy", "StereoSBSOffsetX"}, 0.0f};
+const Info<float> GFX_STEREO_SBS_OFFSET_Y{{System::GFX, "Stereoscopy", "StereoSBSOffsetY"}, 0.0f};
+const Info<float> GFX_STEREO_LENS_DISTORTION{
+    {System::GFX, "Stereoscopy", "StereoLensDistortion"}, 0.0f};
+const Info<bool> GFX_STEREO_SBS_HIDE_OVERLAY{
+    {System::GFX, "Stereoscopy", "StereoSBSHideOverlay"}, true};
 
 // Graphics.Hacks
 

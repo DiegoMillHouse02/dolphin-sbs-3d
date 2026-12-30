@@ -394,39 +394,59 @@ void Presenter::ConfigChanged(u32 changed_bits)
 std::tuple<MathUtil::Rectangle<int>, MathUtil::Rectangle<int>>
 Presenter::ConvertStereoRectangle(const MathUtil::Rectangle<int>& rc) const
 {
-  // Resize target to half its original size
-  auto draw_rc = rc;
   if (g_ActiveConfig.stereo_mode == StereoMode::TopAndBottom)
   {
+    // Resize target to half its original size
+    auto draw_rc = rc;
     // The height may be negative due to flipped rectangles
     int height = rc.bottom - rc.top;
     draw_rc.top += height / 4;
     draw_rc.bottom -= height / 4;
-  }
-  else
-  {
-    int width = rc.right - rc.left;
-    draw_rc.left += width / 4;
-    draw_rc.right -= width / 4;
-  }
 
-  // Create two target rectangle offset to the sides of the backbuffer
-  auto left_rc = draw_rc;
-  auto right_rc = draw_rc;
-  if (g_ActiveConfig.stereo_mode == StereoMode::TopAndBottom)
-  {
+    // Create two target rectangles offset to the top and bottom of the backbuffer
+    auto left_rc = draw_rc;
+    auto right_rc = draw_rc;
     left_rc.top -= m_backbuffer_height / 4;
     left_rc.bottom -= m_backbuffer_height / 4;
     right_rc.top += m_backbuffer_height / 4;
     right_rc.bottom += m_backbuffer_height / 4;
+    return std::make_tuple(left_rc, right_rc);
   }
-  else
-  {
-    left_rc.left -= m_backbuffer_width / 4;
-    left_rc.right -= m_backbuffer_width / 4;
-    right_rc.left += m_backbuffer_width / 4;
-    right_rc.right += m_backbuffer_width / 4;
-  }
+
+  // Side-by-Side with configurable IPD separation, per-axis scale, and global offset
+  const float base_eye_w = static_cast<float>(rc.right - rc.left) * 0.5f;
+  const float base_eye_h = static_cast<float>(rc.bottom - rc.top);
+
+  const float sep_factor = g_ActiveConfig.stereo_sbs_separation * 0.01f;
+  const float scale_x = g_ActiveConfig.stereo_sbs_scale_x * 0.01f;
+  const float scale_y = g_ActiveConfig.stereo_sbs_scale_y * 0.01f;
+
+  const float half_sep = (static_cast<float>(m_backbuffer_width) * 0.25f) * sep_factor;
+  float eye_w = base_eye_w * scale_x;
+  const float max_non_overlapping_w = half_sep * 2.0f;
+  if (std::abs(eye_w) > max_non_overlapping_w)
+    eye_w = std::copysign(max_non_overlapping_w, eye_w);
+  const float eye_h = base_eye_h * scale_y;
+
+  const float center_x =
+      static_cast<float>(m_backbuffer_width) * (0.5f + g_ActiveConfig.stereo_sbs_offset_x * 0.01f);
+  const float center_y =
+      static_cast<float>(m_backbuffer_height) * (0.5f + g_ActiveConfig.stereo_sbs_offset_y * 0.01f);
+
+  const float left_cx = center_x - half_sep;
+  const float right_cx = center_x + half_sep;
+
+  MathUtil::Rectangle<int> left_rc;
+  left_rc.left = static_cast<int>(std::round(left_cx - eye_w * 0.5f));
+  left_rc.right = static_cast<int>(std::round(left_cx + eye_w * 0.5f));
+  left_rc.top = static_cast<int>(std::round(center_y - eye_h * 0.5f));
+  left_rc.bottom = static_cast<int>(std::round(center_y + eye_h * 0.5f));
+
+  MathUtil::Rectangle<int> right_rc;
+  right_rc.left = static_cast<int>(std::round(right_cx - eye_w * 0.5f));
+  right_rc.right = static_cast<int>(std::round(right_cx + eye_w * 0.5f));
+  right_rc.top = left_rc.top;
+  right_rc.bottom = left_rc.bottom;
 
   return std::make_tuple(left_rc, right_rc);
 }
@@ -890,10 +910,22 @@ void Presenter::RenderXFBToScreen(const MathUtil::Rectangle<int>& target_rc,
   else if (g_ActiveConfig.stereo_mode == StereoMode::SideBySide ||
            g_ActiveConfig.stereo_mode == StereoMode::TopAndBottom)
   {
-    const auto [left_rc, right_rc] = ConvertStereoRectangle(target_rc);
+    auto [left_rc, right_rc] = ConvertStereoRectangle(target_rc);
 
-    m_post_processor->BlitFromTexture(left_rc, source_rc, source_texture, 0);
-    m_post_processor->BlitFromTexture(right_rc, source_rc, source_texture, 1);
+    if (left_rc.GetWidth() > 0 && left_rc.GetHeight() > 0)
+    {
+      auto left_src = source_rc;
+      AdjustRectanglesToFitBounds(&left_rc, &left_src, m_backbuffer_width, m_backbuffer_height);
+      if (left_rc.GetWidth() > 0 && left_rc.GetHeight() > 0)
+        m_post_processor->BlitFromTexture(left_rc, left_src, source_texture, 0);
+    }
+    if (right_rc.GetWidth() > 0 && right_rc.GetHeight() > 0)
+    {
+      auto right_src = source_rc;
+      AdjustRectanglesToFitBounds(&right_rc, &right_src, m_backbuffer_width, m_backbuffer_height);
+      if (right_rc.GetWidth() > 0 && right_rc.GetHeight() > 0)
+        m_post_processor->BlitFromTexture(right_rc, right_src, source_texture, 1);
+    }
   }
   // Every other case will be treated the same (stereo or not).
   // If there's multiple source layers, they should all be copied.

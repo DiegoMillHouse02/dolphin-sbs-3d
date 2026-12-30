@@ -15,6 +15,7 @@ import android.view.KeyEvent
 import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.MarginLayoutParams
 import android.view.WindowManager
 import android.widget.Toast
@@ -63,6 +64,8 @@ import org.dolphinemu.dolphinemu.fragments.SaveLoadStateFragment
 import org.dolphinemu.dolphinemu.fragments.SaveLoadStateFragment.SaveOrLoad
 import org.dolphinemu.dolphinemu.overlay.InputOverlay
 import org.dolphinemu.dolphinemu.overlay.InputOverlayPointer
+import org.dolphinemu.dolphinemu.ui.SbsCalibrationOverlayView
+import org.dolphinemu.dolphinemu.ui.SbsCalibrationPanel
 import org.dolphinemu.dolphinemu.ui.main.MainPresenter
 import org.dolphinemu.dolphinemu.ui.main.ThemeProvider
 import org.dolphinemu.dolphinemu.utils.AfterDirectoryInitializationRunner
@@ -95,6 +98,8 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     private lateinit var infinityBinding: DialogNfcFiguresManagerBinding
 
     private lateinit var binding: ActivityEmulationBinding
+    private lateinit var sbsCalibrationOverlayView: SbsCalibrationOverlayView
+    private lateinit var sbsCalibrationPanel: SbsCalibrationPanel
 
     private val refreshInputOverlayRateLimiter = RateLimiter(Handler(Looper.getMainLooper()), 100) {
         emulationFragment?.refreshInputOverlay()
@@ -222,6 +227,29 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         binding = ActivityEmulationBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        sbsCalibrationOverlayView = SbsCalibrationOverlayView(this).apply {
+            visibility = View.GONE
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        sbsCalibrationPanel = SbsCalibrationPanel(
+            context = this,
+            settings = settings,
+            overlayView = sbsCalibrationOverlayView,
+            onStereoModeOrOverlayChanged = {
+                updateDisplaySettings()
+                emulationFragment?.refreshInputOverlay()
+            },
+            onCloseRequested = {
+                updateDisplaySettings()
+                emulationFragment?.refreshInputOverlay()
+            }
+        )
+        binding.frameContent.addView(sbsCalibrationOverlayView)
+        binding.frameContent.addView(sbsCalibrationPanel.rootView)
+
         setInsets()
 
         // Find or create the EmulationFragment
@@ -312,7 +340,8 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         // If that's the case, we can't read settings, so skip reading the settings for now and do
         // it once onTitleChanged runs instead.
         if (DirectoryInitialization.areDolphinDirectoriesReady()) {
-            updateDisplaySettings();
+            updateDisplaySettings()
+            emulationFragment?.refreshInputOverlay()
         } else {
             // If the process was recreated and DolphinApplication.onStart didn't think it should
             // start directory initialization, we have to start it, otherwise emulation will never
@@ -362,6 +391,10 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     }
 
     override fun onBackPressed() {
+        if (this::sbsCalibrationPanel.isInitialized && sbsCalibrationPanel.isVisible) {
+            sbsCalibrationPanel.hide()
+            return
+        }
         if (!closeSubmenu()) {
             toggleMenu()
         }
@@ -386,9 +419,10 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     private fun updateDisplaySettings() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val attributes = window.attributes
+            val expandForSbs = IntSetting.GFX_STEREO_MODE.int == 1
 
             attributes.layoutInDisplayCutoutMode =
-                if (BooleanSetting.MAIN_EXPAND_TO_CUTOUT_AREA.boolean) {
+                if (BooleanSetting.MAIN_EXPAND_TO_CUTOUT_AREA.boolean || expandForSbs) {
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                 } else {
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
@@ -544,6 +578,11 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
             MENU_SET_IR_MODE -> setIRMode()
             MENU_ACTION_CHOOSE_DOUBLETAP -> chooseDoubleTapButton()
             MENU_ACTION_SETTINGS -> SettingsActivity.launch(this, MenuTag.SETTINGS)
+            MENU_ACTION_SBS_CALIBRATION -> {
+                closeSubmenu()
+                closeMenu()
+                sbsCalibrationPanel.show()
+            }
             MENU_ACTION_SKYLANDERS -> showSkylanderPortalSettings()
             MENU_ACTION_INFINITY_BASE -> showInfinityBaseSettings()
             MENU_ACTION_EXIT -> emulationFragment!!.stopEmulation()
@@ -1107,7 +1146,8 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         const val MENU_ACTION_SKYLANDERS = 36
         const val MENU_ACTION_INFINITY_BASE = 37
         const val MENU_ACTION_LATCHING_CONTROLS = 38
-        const val MENU_ACTION_RESET = 39;
+        const val MENU_ACTION_RESET = 39
+        const val MENU_ACTION_SBS_CALIBRATION = 40
 
         init {
             buttonsActionsMap.apply {

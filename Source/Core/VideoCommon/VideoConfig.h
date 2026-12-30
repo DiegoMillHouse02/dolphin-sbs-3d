@@ -321,6 +321,12 @@ struct VideoConfig final
   float stereo_convergence = 0;
   bool bStereoSwapEyes = false;
   bool bStereoEFBMonoDepth = false;
+  float stereo_sbs_separation = 100.0f;
+  float stereo_sbs_scale_x = 100.0f;
+  float stereo_sbs_scale_y = 100.0f;
+  float stereo_sbs_offset_x = 0.0f;
+  float stereo_sbs_offset_y = 0.0f;
+  float stereo_lens_distortion = 0.0f;
 
   // D3D only config, mostly to be merged into the above
   int iAdapter = 0;

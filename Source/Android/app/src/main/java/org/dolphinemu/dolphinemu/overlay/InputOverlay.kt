@@ -1000,7 +1000,10 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
             if (NativeLibrary.IsEmulatingWii()) IntSetting.MAIN_OVERLAY_WII_CONTROLLER else IntSetting.MAIN_OVERLAY_GC_CONTROLLER
         val controllerIndex = controllerSetting.int
 
-        if (BooleanSetting.MAIN_SHOW_INPUT_OVERLAY.boolean) {
+        val hideOverlayForSbs = BooleanSetting.GFX_STEREO_SBS_HIDE_OVERLAY.boolean &&
+            IntSetting.GFX_STEREO_MODE.int == 1
+
+        if (BooleanSetting.MAIN_SHOW_INPUT_OVERLAY.boolean && !hideOverlayForSbs) {
             // Add all the enabled overlay items back to the HashSet.
             when (controllerType) {
                 OVERLAY_GAMECUBE -> {

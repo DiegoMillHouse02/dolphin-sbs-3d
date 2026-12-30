@@ -3,6 +3,7 @@
 
 #include "jni/HotkeyScheduler.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <jni.h>
@@ -194,6 +195,52 @@ void HandleGraphicsHotkeys()
       ShowInternalResolutionOSD(efb_scale - 1);
     }
   }
+
+  auto toggle_stereo_mode = [](StereoMode target, const char* label) {
+    const StereoMode current = Config::Get(Config::GFX_STEREO_MODE);
+    const StereoMode next = (current == target) ? StereoMode::Off : target;
+    Config::SetCurrent(Config::GFX_STEREO_MODE, next);
+    OSD::AddMessage(next == StereoMode::Off ? "3D Estereoscopico: Desligado" :
+                                              fmt::format("3D Estereoscopico: {}", label));
+  };
+
+  if (IsHotkey(HK_TOGGLE_STEREO_SIDE_BY_SIDE))
+    toggle_stereo_mode(StereoMode::SideBySide, "Lado a Lado (SBS)");
+
+  if (IsHotkey(HK_TOGGLE_STEREO_TOP_AND_BOTTOM))
+    toggle_stereo_mode(StereoMode::TopAndBottom, "Superior e Inferior (TAB)");
+
+  if (IsHotkey(HK_TOGGLE_STEREO_ANAGLYPH))
+    toggle_stereo_mode(StereoMode::Anaglyph, "Anaglifo");
+
+  const float stereo_depth = Config::Get(Config::GFX_STEREO_DEPTH);
+  if (IsHotkey(HK_DECREASE_DEPTH, true))
+  {
+    const float next = std::max(stereo_depth - 1.0f, 0.0f);
+    Config::SetCurrent(Config::GFX_STEREO_DEPTH, next);
+    OSD::AddMessage(fmt::format("Profundidade 3D: {:.0f}", next), OSD::Duration::SHORT);
+  }
+  if (IsHotkey(HK_INCREASE_DEPTH, true))
+  {
+    const float next = std::min(stereo_depth + 1.0f, Config::GFX_STEREO_DEPTH_MAXIMUM);
+    Config::SetCurrent(Config::GFX_STEREO_DEPTH, next);
+    OSD::AddMessage(fmt::format("Profundidade 3D: {:.0f}", next), OSD::Duration::SHORT);
+  }
+
+  const float stereo_convergence = Config::Get(Config::GFX_STEREO_CONVERGENCE);
+  if (IsHotkey(HK_DECREASE_CONVERGENCE, true))
+  {
+    const float next = std::max(stereo_convergence - 5.0f, 0.0f);
+    Config::SetCurrent(Config::GFX_STEREO_CONVERGENCE, next);
+    OSD::AddMessage(fmt::format("Convergencia 3D: {:.0f}", next), OSD::Duration::SHORT);
+  }
+  if (IsHotkey(HK_INCREASE_CONVERGENCE, true))
+  {
+    const float next =
+        std::min(stereo_convergence + 5.0f, Config::GFX_STEREO_CONVERGENCE_MAXIMUM);
+    Config::SetCurrent(Config::GFX_STEREO_CONVERGENCE, next);
+    OSD::AddMessage(fmt::format("Convergencia 3D: {:.0f}", next), OSD::Duration::SHORT);
+  }
 }
 
 void HandleStateHotkeys(Core::System& system)
@@ -331,6 +378,14 @@ const std::vector<int>& GetSupportedHotkeys()
         // Internal Resolution
         HK_INCREASE_IR,
         HK_DECREASE_IR,
+        // Stereoscopic 3D
+        HK_TOGGLE_STEREO_SIDE_BY_SIDE,
+        HK_TOGGLE_STEREO_TOP_AND_BOTTOM,
+        HK_TOGGLE_STEREO_ANAGLYPH,
+        HK_DECREASE_DEPTH,
+        HK_INCREASE_DEPTH,
+        HK_DECREASE_CONVERGENCE,
+        HK_INCREASE_CONVERGENCE,
     };
 
     hotkeys.insert(hotkeys.end(),

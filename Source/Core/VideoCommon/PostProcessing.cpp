@@ -32,7 +32,31 @@
 
 namespace VideoCommon
 {
-static const char s_empty_pixel_shader[] = "void main() { SetOutput(Sample()); }\n";
+static const char s_empty_pixel_shader[] = R"(
+void main()
+{
+  if (stereo_lens_distortion > 0.0001)
+  {
+    float2 safe_zw = max(src_rect.zw, float2(0.0001, 0.0001));
+    float2 norm_uv = (GetCoordinates() - src_rect.xy) / safe_zw;
+    float2 p = norm_uv * 2.0 - 1.0;
+    float r2 = dot(p, p);
+    float k1 = stereo_lens_distortion;
+    float k2 = stereo_lens_distortion * 0.5;
+    float inv_scale = 1.0 / (1.0 + k1 + k2);
+    float2 dist_p = p * (1.0 + k1 * r2 + k2 * r2 * r2) * inv_scale;
+    float2 dist_uv = dist_p * 0.5 + 0.5;
+    if (dist_uv.x < 0.0 || dist_uv.x > 1.0 || dist_uv.y < 0.0 || dist_uv.y > 1.0)
+    {
+      SetOutput(float4(0.0, 0.0, 0.0, 1.0));
+      return;
+    }
+    SetOutput(SampleLocation(src_rect.xy + dist_uv * src_rect.zw));
+    return;
+  }
+  SetOutput(Sample());
+}
+)";
 static const char s_default_pixel_shader_name[] = "default_pre_post_process";
 // Keep the highest quality possible to avoid losing quality on subtle gamma conversions.
 // RGBA16F should have enough quality even if we store colors in gamma space on it.
@@ -623,6 +647,7 @@ std::string PostProcessing::GetUniformBufferHeader(bool user_post_process) const
   ss << "  int hdr_output;\n";
   ss << "  float hdr_paper_white_nits;\n";
   ss << "  float hdr_sdr_white_nits;\n";
+  ss << "  float stereo_lens_distortion;\n";
 
   if (user_post_process)
   {
@@ -843,6 +868,7 @@ struct BuiltinUniforms
   s32 hdr_output;
   float hdr_paper_white_nits;
   float hdr_sdr_white_nits;
+  float stereo_lens_distortion;
 };
 
 size_t PostProcessing::CalculateUniformsSize(bool user_post_process) const
@@ -899,6 +925,11 @@ void PostProcessing::FillUniformBuffer(const MathUtil::Rectangle<int>& src,
   builtin_uniforms.hdr_paper_white_nits = g_ActiveConfig.color_correction.fHDRPaperWhiteNits;
   // A value of 1 1 1 usually matches 80 nits in HDR
   builtin_uniforms.hdr_sdr_white_nits = 80.f;
+  // Apply Cardboard barrel lens distortion only in Side-by-Side mode on the final pass
+  builtin_uniforms.stereo_lens_distortion =
+      (!intermediary_buffer && g_ActiveConfig.stereo_mode == StereoMode::SideBySide) ?
+          (g_ActiveConfig.stereo_lens_distortion * 0.01f) :
+          0.0f;
 
   std::memcpy(buffer, &builtin_uniforms, sizeof(builtin_uniforms));
   buffer += sizeof(builtin_uniforms);

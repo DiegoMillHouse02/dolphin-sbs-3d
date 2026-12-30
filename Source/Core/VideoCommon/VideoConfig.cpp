@@ -175,6 +175,12 @@ void VideoConfig::Refresh()
                        Config::Get(Config::GFX_STEREO_CONVERGENCE_PERCENTAGE) * 0.01f;
   bStereoSwapEyes = Config::Get(Config::GFX_STEREO_SWAP_EYES);
   bStereoEFBMonoDepth = Config::Get(Config::GFX_STEREO_EFB_MONO_DEPTH);
+  stereo_sbs_separation = std::clamp(Config::Get(Config::GFX_STEREO_SBS_SEPARATION), 30.0f, 120.0f);
+  stereo_sbs_scale_x = std::clamp(Config::Get(Config::GFX_STEREO_SBS_SCALE_X), 30.0f, 150.0f);
+  stereo_sbs_scale_y = std::clamp(Config::Get(Config::GFX_STEREO_SBS_SCALE_Y), 30.0f, 150.0f);
+  stereo_sbs_offset_x = std::clamp(Config::Get(Config::GFX_STEREO_SBS_OFFSET_X), -25.0f, 25.0f);
+  stereo_sbs_offset_y = std::clamp(Config::Get(Config::GFX_STEREO_SBS_OFFSET_Y), -25.0f, 25.0f);
+  stereo_lens_distortion = std::clamp(Config::Get(Config::GFX_STEREO_LENS_DISTORTION), 0.0f, 60.0f);
 
   bEFBAccessEnable = Config::Get(Config::GFX_HACK_EFB_ACCESS_ENABLE);
   bEFBAccessDeferInvalidation = Config::Get(Config::GFX_HACK_EFB_DEFER_INVALIDATION);

@@ -202,6 +202,10 @@ class MenuFragment : Fragment(), View.OnClickListener {
             buttonsActionsMap.append(R.id.menu_exit, EmulationActivity.MENU_ACTION_EXIT)
             buttonsActionsMap.append(R.id.menu_reset, EmulationActivity.MENU_ACTION_RESET)
             buttonsActionsMap.append(R.id.menu_settings, EmulationActivity.MENU_ACTION_SETTINGS)
+            buttonsActionsMap.append(
+                R.id.menu_sbs_calibration,
+                EmulationActivity.MENU_ACTION_SBS_CALIBRATION
+            )
             buttonsActionsMap.append(R.id.menu_skylanders, EmulationActivity.MENU_ACTION_SKYLANDERS)
             buttonsActionsMap.append(
                 R.id.menu_infinity_base,
