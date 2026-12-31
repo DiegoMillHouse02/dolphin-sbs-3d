@@ -240,11 +240,11 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
             overlayView = sbsCalibrationOverlayView,
             onStereoModeOrOverlayChanged = {
                 updateDisplaySettings()
-                emulationFragment?.refreshInputOverlay()
+                safeRefreshInputOverlay()
             },
             onCloseRequested = {
                 updateDisplaySettings()
-                emulationFragment?.refreshInputOverlay()
+                safeRefreshInputOverlay()
             }
         )
         binding.frameContent.addView(sbsCalibrationOverlayView)
@@ -341,7 +341,7 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         // it once onTitleChanged runs instead.
         if (DirectoryInitialization.areDolphinDirectoriesReady()) {
             updateDisplaySettings()
-            emulationFragment?.refreshInputOverlay()
+            safeRefreshInputOverlay()
         } else {
             // If the process was recreated and DolphinApplication.onStart didn't think it should
             // start directory initialization, we have to start it, otherwise emulation will never
@@ -434,6 +434,15 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         requestedOrientation = IntSetting.MAIN_EMULATION_ORIENTATION.int
     }
 
+    private fun safeRefreshInputOverlay() {
+        if (!NativeLibrary.IsGameMetadataValid()) return
+        try {
+            emulationFragment?.refreshInputOverlay()
+        } catch (_: IllegalStateException) {
+            // Game metadata became invalid while shutting down or before boot finished.
+        }
+    }
+
     private fun closeSubmenu(): Boolean =
         supportFragmentManager.popBackStackImmediate(
             BACKSTACK_NAME_SUBMENU,
@@ -454,6 +463,10 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         MainScope().launch {
             if (isDestroyed || menuVisible)
                 return@launch
+
+            if (this@EmulationActivity::sbsCalibrationPanel.isInitialized && sbsCalibrationPanel.isVisible) {
+                sbsCalibrationPanel.hide()
+            }
 
             val fragment: Fragment = MenuFragment.newInstance()
             supportFragmentManager.beginTransaction()
